@@ -3,29 +3,36 @@
 <head>
 <meta charset='UTF-8'>
 <meta name='viewport' content='width=device-width, initial-scale=1'>
-<title>Report</title>
+<title>Daily Sales Report</title>
 <style>
-body{font-family:system-ui,Tahoma,sans-serif;color:#1f2937;margin:0;padding:16px;background:#fff}
-.hdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #0f766e;padding-bottom:6px;margin-bottom:12px}
-h1{font-size:20px;color:#0f766e;margin:0}
-.sub{font-size:12px;color:#6b7280}
-.dt{font-size:13px;font-weight:700;color:#0f766e}
-.stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.stat{flex:1;min-width:120px;border:1px solid #e5e7eb;border-radius:10px;padding:8px;text-align:center}
-.stat div:first-child{font-size:12px;color:#6b7280}
-.stat div:last-child{font-size:16px;font-weight:700;color:#0f766e}
-h2{font-size:13px;color:#0f766e;margin:14px 0 6px}
-table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:10px}
-th,td{border-bottom:1px solid #e5e7eb;padding:5px 4px;text-align:left;vertical-align:top}
-th{color:#6b7280}
-td.n,th.n{text-align:right;white-space:nowrap}
-tr.tot td{font-weight:700;background:#f3f4f6}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media (max-width:640px){.grid2{grid-template-columns:1fr}}
-#out{max-width:900px;margin:0 auto}
+@page { size: A4 landscape; margin: 10mm; }
+* { box-sizing: border-box; }
+body { font-family: Arial, Helvetica, sans-serif; color: #1f2937; margin: 0; padding: 12px; font-size: 11px; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.top { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0f766e; padding-bottom: 6px; margin-bottom: 10px; }
+h1 { font-size: 20px; color: #0f766e; margin: 0; }
+.sub { font-size: 11px; color: #374151; margin-top: 2px; }
+.date { border: 1px solid #0f766e; color: #0f766e; font-weight: 700; padding: 4px 10px; border-radius: 4px; font-size: 11px; white-space: nowrap; }
+.stats { display: flex; gap: 8px; margin-bottom: 12px; }
+.stat { flex: 1; border: 1px solid #d1d5db; border-radius: 4px; padding: 8px; text-align: center; }
+.stat .l { font-size: 10px; color: #374151; font-weight: 700; }
+.stat .v { font-size: 15px; font-weight: 700; color: #111827; margin-top: 4px; }
+h2 { font-size: 11px; color: #0f766e; margin: 10px 0 4px; border-left: 3px solid #0f766e; padding-left: 6px; }
+.grid2 { display: flex; gap: 12px; }
+.grid2 > div { flex: 1; min-width: 0; }
+table { width: 100%; border-collapse: collapse; font-size: 10px; margin-bottom: 6px; }
+th { background: #0f766e; color: #fff; text-align: left; padding: 4px 5px; font-weight: 700; }
+td { border-bottom: 1px solid #e5e7eb; padding: 4px 5px; text-align: left; vertical-align: top; }
+th.n, td.n { text-align: right; white-space: nowrap; }
+tr:nth-child(even) td { background: #f9fafb; }
+tr.tot td { font-weight: 700; background: #ccfbf1 !important; }
+tr { page-break-inside: avoid; }
+.btn { position: fixed; top: 10px; right: 10px; background: #0f766e; color: #fff; border: 0; padding: 10px 14px; border-radius: 8px; font-size: 14px; font-weight: 700; }
+@media print { .btn { display: none; } body { padding: 0; } }
+@media (max-width: 640px) { .stats { flex-wrap: wrap; } .stat { flex: 1 1 40%; } .grid2 { flex-direction: column; } .top { flex-direction: column; gap: 6px; } }
 </style>
 </head>
 <body>
+<button class='btn' onclick='window.print()'>Simpan PDF</button>
 <div id='out'>Loading...</div>
 <script>
 var API = 'https://script.google.com/macros/s/AKfycbyk_n97nCJ80QZr_v1Llb44csxyMtER0qmej09DlYAKhI6CDd6GMNrWzDgr2YoFua8I/exec';
@@ -35,7 +42,14 @@ var date = new URLSearchParams(location.search).get('date') || '';
 function fmt(n) { return (Math.round((Number(n) || 0) * 100) / 100).toFixed(2); }
 function esc(s) { return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;'); }
 function sum(a, k) { return a.reduce(function (s, t) { return s + t[k]; }, 0); }
-function stat(l, v) { return '<div class=stat><div>' + esc(l) + '</div><div>' + esc(v) + '</div></div>'; }
+function pct(a, b) { return (b > 0 ? (a / b) * 100 : 0).toFixed(1) + '%'; }
+function longDate(s) {
+  var m = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var p = String(s).split('-');
+  if (p.length !== 3) return s;
+  return Number(p[2]) + ' ' + m[Number(p[1]) - 1] + ' ' + p[0];
+}
+function stat(l, v) { return '<div class=stat><div class=l>' + esc(l) + '</div><div class=v>' + esc(v) + '</div></div>'; }
 
 function tbl(heads, rows, tot) {
   var h = '<table><thead><tr>';
@@ -50,42 +64,36 @@ function tbl(heads, rows, tot) {
 
 function build(d) {
   var T = d.therapists || [], X = d.transactions || [];
-  var rev = X.reduce(function (s, x) { return s + x.net; }, 0);
-  var disc = X.reduce(function (s, x) { return s + x.discount; }, 0);
-  var pc = d.payments.cash, pk = d.payments.card, gt = pc.amount + pk.amount;
-  var h = '<div class=hdr><div><h1>Daily Sales Report</h1><div class=sub>Kasir</div></div><div class=dt>Date: ' + esc(d.date) + '</div></div>';
-  h += '<div class=stats>' + stat('Total Revenue', fmt(rev) + ' AED') + stat('Transactions', X.length) + stat('Total Discount', fmt(disc) + ' AED') + stat('Card / Machine', fmt(pk.amount) + ' AED') + stat('Cash', fmt(pc.amount) + ' AED') + '</div>';
-  h += '<h2>DAILY TRANSACTION LOG</h2>' + tbl(['#', 'Time', 'Selected Service', 'Therapist(s)', 'Payment Method', 'Discount (AED)', 'Net Price (AED)'],
+  var pc = d.payments.cash, pk = d.payments.card;
+  var rev = sum(X, 'net'), disc = sum(X, 'discount'), gt = pc.amount + pk.amount;
+  var h = '<div class=top><div><h1>DAILY SALES REPORT - SHINY+</h1><div class=sub>Executive Management Summary</div></div>';
+  h += '<div class=date>Date: ' + esc(longDate(d.date)) + '</div></div>';
+  h += '<div class=stats>' + stat('TOTAL REVENUE', fmt(rev) + ' AED') + stat('TRANSACTIONS', X.length) + stat('TOTAL DISCOUNT', fmt(disc) + ' AED') + stat('CARD / MACHINE', fmt(pk.amount) + ' AED (' + pct(pk.amount, gt) + ')') + stat('CASH', fmt(pc.amount) + ' AED (' + pct(pc.amount, gt) + ')') + '</div>';
+
+  h += '<h2>1. DAILY TRANSACTION LOG</h2>' + tbl(['#', 'Time', 'Selected Service', 'Therapist(s)', 'Payment Method', 'Discount (AED)', 'Net Price (AED)'],
     X.map(function (x, i) { return [i + 1, x.time, x.service, [x.therapist1, x.therapist2].filter(Boolean).join(' & '), x.payment, fmt(x.discount), fmt(x.net)]; }),
     ['', 'TOTAL DAILY SALES', '', '', '', fmt(disc), fmt(rev)]);
-  h += '<div class=grid2><div><h2>SALES RECAP PER THERAPIST</h2>' + tbl(['Therapist', 'Cash (AED)', 'Card (AED)', 'Total (AED)'],
+
+  h += '<div class=grid2><div><h2>2. SALES RECAP PER THERAPIST</h2>' + tbl(['Therapist', 'Cash (AED)', 'Card (AED)', 'Total (AED)'],
     T.map(function (t) { return [t.name, fmt(t.cash), fmt(t.card), fmt(t.cash + t.card)]; }),
     ['TOTAL', fmt(sum(T, 'cash')), fmt(sum(T, 'card')), fmt(sum(T, 'cash') + sum(T, 'card'))]) + '</div>';
-  h += '<div><h2>PAYMENT METHOD RECAP</h2>' + tbl(['Payment Method', 'Count', 'Amount (AED)'],
+  h += '<div><h2>3. PAYMENT METHOD RECAP</h2>' + tbl(['Payment Method', 'Count', 'Amount (AED)'],
     [['Cash', pc.count, fmt(pc.amount)], ['Card / Machine', pk.count, fmt(pk.amount)]],
     ['GRAND TOTAL', pc.count + pk.count, fmt(gt)]) + '</div></div>';
-  h += '<h2>DAILY TIPS RECAP (100% THERAPIST)</h2>' + tbl(['Therapist', 'Cash Tips', 'Card Tips', 'Total Tips'],
+
+  h += '<div class=grid2><div><h2>4. DAILY TIPS RECAP (100% THERAPIST)</h2>' + tbl(['Therapist', 'Cash Tips', 'Card Tips', 'Total Tips'],
     T.map(function (t) { return [t.name, fmt(t.tipCash), fmt(t.tipCard), fmt(t.tipCash + t.tipCard)]; }),
-    ['TOTAL', fmt(sum(T, 'tipCash')), fmt(sum(T, 'tipCard')), fmt(sum(T, 'tipCash') + sum(T, 'tipCard'))]);
-  h += '<h2>CASH DRAWER</h2>' + tbl(['Item', 'Amount (AED)'],
-    [['Opening Float', fmt(d.kas.opening)], ['Petty Cash', fmt(d.kas.petty)], ['Actual Cash Count', fmt(d.kas.actual)]], null);
+    ['TOTAL', fmt(sum(T, 'tipCash')), fmt(sum(T, 'tipCard')), fmt(sum(T, 'tipCash') + sum(T, 'tipCard'))]) + '</div>';
+  h += '<div><h2>5. CASH DRAWER</h2>' + tbl(['Item', 'Amount (AED)'],
+    [['Opening Float', fmt(d.kas.opening)], ['Petty Cash', fmt(d.kas.petty)], ['Actual Cash Count', fmt(d.kas.actual)]], null) + '</div></div>';
   return h;
 }
 
 function render(d) {
   d.date = date;
-  var body = build(d);
-  out.innerHTML = body;
-  var css = document.querySelector('style').textContent;
-  var full = '<!doctype html><html lang=en><head><meta charset=UTF-8><title>Report ' + date + '</title><style>' + css + '</style></head><body>' + body + '</body></html>';
-  var blob = new Blob([full], { type: 'text/html' });
-  var a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'report-' + date + '.html';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  out.innerHTML = build(d);
+  document.title = 'Report ' + date;
+  setTimeout(function () { window.print(); }, 500);
 }
 
 if (!date) {
