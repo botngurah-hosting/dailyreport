@@ -289,6 +289,16 @@
         margin-bottom: 8px;
         color: var(--main);
       }
+      .grid2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      @media (max-width: 640px) {
+        .grid2 {
+          grid-template-columns: 1fr;
+        }
+      }
       input.kin {
         width: 84px;
         padding: 6px;
@@ -963,6 +973,9 @@
       function bl(en, ar) {
         return en + '\n' + ar;
       }
+      function titleOf2(en) {
+        return en;
+      }
       function titleOf(en, ar) {
         return en + '  |  ' + ar;
       }
@@ -1050,11 +1063,67 @@
         const d = REPORT;
         const box = $('reportBody');
         box.innerHTML = '';
+        const bar = document.createElement('div');
+        bar.className = 'noprint';
+        const dl = document.createElement('button');
+        dl.textContent = 'Download Report / \u062A\u062D\u0645\u064A\u0644 \u0627\u0644\u062A\u0642\u0631\u064A\u0631';
+        dl.style.marginTop = '0';
+        dl.addEventListener('click', downloadReport);
+        bar.appendChild(dl);
+        box.appendChild(bar);
         const T = d.therapists;
         const sum = (k) => T.reduce((s, t) => s + t[k], 0);
 
-        // 1. Sales recap per therapist
+        // Header laporan
+        const hdr = document.createElement('div');
+        hdr.style.cssText = 'display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #0f766e;padding-bottom:6px;margin-bottom:12px';
+        hdr.innerHTML =
+          '<div><div style="font-size:20px;font-weight:700;color:#0f766e">Daily Sales Report</div>' +
+          '<div style="font-size:13px;color:#6b7280">Kasir</div></div>' +
+          '<div style="font-size:13px;font-weight:700;color:#0f766e">Date: ' + ($('rdate').value || nowDate()) + '</div>';
+        box.appendChild(hdr);
+
+        // Kartu ringkasan
+        const TXS = d.transactions || [];
+        const sRev = TXS.reduce((s, x) => s + x.net, 0);
+        const sDisc = TXS.reduce((s, x) => s + x.discount, 0);
+        const statBox = (label, val) =>
+          '<div style="flex:1;min-width:120px;background:#fff;border-radius:12px;padding:10px;box-shadow:0 1px 3px rgba(0,0,0,.08);text-align:center">' +
+          '<div style="font-size:12px;color:#6b7280">' + label + '</div>' +
+          '<div style="font-size:16px;font-weight:700;color:#0f766e">' + val + '</div></div>';
+        const sb2 = document.createElement('div');
+        sb2.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px';
+        sb2.innerHTML =
+          statBox('Total Revenue', fmt(sRev) + ' AED') +
+          statBox('Transactions', String(TXS.length)) +
+          statBox('Total Discount', fmt(sDisc) + ' AED') +
+          statBox('Card / Machine', fmt(d.payments.card.amount) + ' AED') +
+          statBox('Cash', fmt(d.payments.cash.amount) + ' AED');
+        box.appendChild(sb2);
+
+        // 0. Daily transaction log
+        const TX = d.transactions || [];
+        const txRows = TX.map((x, i) => [
+          String(i + 1), x.time, x.service,
+          [x.therapist1, x.therapist2].filter(Boolean).join(' & '),
+          x.payment, fmt(x.discount), fmt(x.net)
+        ]);
         box.appendChild(
+          card(
+            titleOf2('DAILY TRANSACTION LOG', 'Ø³Ø¬Ù„ Ø§Ù„Ù…Ø¹Ø§Ù…Ù„Ø§Øª Ø§Ù„ÙŠÙˆÙ…ÙŠØ©'),
+            mkTable(
+              ['#', 'Time', 'Selected Service', 'Therapist(s)', 'Payment Method', 'Discount (AED)', 'Net Price (AED)'],
+              txRows,
+              ['', 'TOTAL DAILY SALES', '', '', '', fmt(TX.reduce((s, x) => s + x.discount, 0)), fmt(TX.reduce((s, x) => s + x.net, 0))]
+            )
+          )
+        );
+
+        // 1. Sales recap per therapist
+        const g2 = document.createElement('div');
+        g2.className = 'grid2';
+        box.appendChild(g2);
+        g2.appendChild(
           card(
             titleOf('SALES RECAP PER THERAPIST', AR.salesTitle),
             mkTable(
@@ -1069,7 +1138,7 @@
         const pc = d.payments.cash;
         const pk = d.payments.card;
         const gt = pc.amount + pk.amount;
-        box.appendChild(
+        g2.appendChild(
           card(
             titleOf('PAYMENT METHOD RECAP', AR.payTitle),
             mkTable(
@@ -1360,6 +1429,11 @@
       });
       $('rdate').addEventListener('change', loadReport);
       $('rrefresh').addEventListener('click', loadReport);
+
+      function downloadReport() {
+        const date = $('rdate').value || nowDate();
+        window.open('download.html?date=' + encodeURIComponent(date), '_blank');
+      }
 
       window.addEventListener("online", () => {
         flushQueue().then(loadData);
