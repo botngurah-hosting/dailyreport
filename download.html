@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang='en'>
+<head>
+<meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Report</title>
+<style>
+body{font-family:system-ui,Tahoma,sans-serif;color:#1f2937;margin:0;padding:16px;background:#fff}
+.hdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #0f766e;padding-bottom:6px;margin-bottom:12px}
+h1{font-size:20px;color:#0f766e;margin:0}
+.sub{font-size:12px;color:#6b7280}
+.dt{font-size:13px;font-weight:700;color:#0f766e}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.stat{flex:1;min-width:120px;border:1px solid #e5e7eb;border-radius:10px;padding:8px;text-align:center}
+.stat div:first-child{font-size:12px;color:#6b7280}
+.stat div:last-child{font-size:16px;font-weight:700;color:#0f766e}
+h2{font-size:13px;color:#0f766e;margin:14px 0 6px}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:10px}
+th,td{border-bottom:1px solid #e5e7eb;padding:5px 4px;text-align:left;vertical-align:top}
+th{color:#6b7280}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.tot td{font-weight:700;background:#f3f4f6}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}}
+#out{max-width:900px;margin:0 auto}
+</style>
+</head>
+<body>
+<div id='out'>Loading...</div>
+<script>
+var API = 'https://script.google.com/macros/s/AKfycbyk_n97nCJ80QZr_v1Llb44csxyMtER0qmej09DlYAKhI6CDd6GMNrWzDgr2YoFua8I/exec';
+var out = document.getElementById('out');
+var date = new URLSearchParams(location.search).get('date') || '';
+
+function fmt(n) { return (Math.round((Number(n) || 0) * 100) / 100).toFixed(2); }
+function esc(s) { return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;'); }
+function sum(a, k) { return a.reduce(function (s, t) { return s + t[k]; }, 0); }
+function stat(l, v) { return '<div class=stat><div>' + esc(l) + '</div><div>' + esc(v) + '</div></div>'; }
+
+function tbl(heads, rows, tot) {
+  var h = '<table><thead><tr>';
+  heads.forEach(function (x, i) { h += '<th' + (i > 0 ? ' class=n' : '') + '>' + esc(x) + '</th>'; });
+  h += '</tr></thead><tbody>';
+  rows.forEach(function (r) {
+    h += '<tr>' + r.map(function (c, i) { return '<td' + (i > 0 ? ' class=n' : '') + '>' + esc(c) + '</td>'; }).join('') + '</tr>';
+  });
+  if (tot) h += '<tr class=tot>' + tot.map(function (c, i) { return '<td' + (i > 0 ? ' class=n' : '') + '>' + esc(c) + '</td>'; }).join('') + '</tr>';
+  return h + '</tbody></table>';
+}
+
+function build(d) {
+  var T = d.therapists || [], X = d.transactions || [];
+  var rev = X.reduce(function (s, x) { return s + x.net; }, 0);
+  var disc = X.reduce(function (s, x) { return s + x.discount; }, 0);
+  var pc = d.payments.cash, pk = d.payments.card, gt = pc.amount + pk.amount;
+  var h = '<div class=hdr><div><h1>Daily Sales Report</h1><div class=sub>Kasir</div></div><div class=dt>Date: ' + esc(d.date) + '</div></div>';
+  h += '<div class=stats>' + stat('Total Revenue', fmt(rev) + ' AED') + stat('Transactions', X.length) + stat('Total Discount', fmt(disc) + ' AED') + stat('Card / Machine', fmt(pk.amount) + ' AED') + stat('Cash', fmt(pc.amount) + ' AED') + '</div>';
+  h += '<h2>DAILY TRANSACTION LOG</h2>' + tbl(['#', 'Time', 'Selected Service', 'Therapist(s)', 'Payment Method', 'Discount (AED)', 'Net Price (AED)'],
+    X.map(function (x, i) { return [i + 1, x.time, x.service, [x.therapist1, x.therapist2].filter(Boolean).join(' & '), x.payment, fmt(x.discount), fmt(x.net)]; }),
+    ['', 'TOTAL DAILY SALES', '', '', '', fmt(disc), fmt(rev)]);
+  h += '<div class=grid2><div><h2>SALES RECAP PER THERAPIST</h2>' + tbl(['Therapist', 'Cash (AED)', 'Card (AED)', 'Total (AED)'],
+    T.map(function (t) { return [t.name, fmt(t.cash), fmt(t.card), fmt(t.cash + t.card)]; }),
+    ['TOTAL', fmt(sum(T, 'cash')), fmt(sum(T, 'card')), fmt(sum(T, 'cash') + sum(T, 'card'))]) + '</div>';
+  h += '<div><h2>PAYMENT METHOD RECAP</h2>' + tbl(['Payment Method', 'Count', 'Amount (AED)'],
+    [['Cash', pc.count, fmt(pc.amount)], ['Card / Machine', pk.count, fmt(pk.amount)]],
+    ['GRAND TOTAL', pc.count + pk.count, fmt(gt)]) + '</div></div>';
+  h += '<h2>DAILY TIPS RECAP (100% THERAPIST)</h2>' + tbl(['Therapist', 'Cash Tips', 'Card Tips', 'Total Tips'],
+    T.map(function (t) { return [t.name, fmt(t.tipCash), fmt(t.tipCard), fmt(t.tipCash + t.tipCard)]; }),
+    ['TOTAL', fmt(sum(T, 'tipCash')), fmt(sum(T, 'tipCard')), fmt(sum(T, 'tipCash') + sum(T, 'tipCard'))]);
+  h += '<h2>CASH DRAWER</h2>' + tbl(['Item', 'Amount (AED)'],
+    [['Opening Float', fmt(d.kas.opening)], ['Petty Cash', fmt(d.kas.petty)], ['Actual Cash Count', fmt(d.kas.actual)]], null);
+  return h;
+}
+
+function render(d) {
+  d.date = date;
+  var body = build(d);
+  out.innerHTML = body;
+  var css = document.querySelector('style').textContent;
+  var full = '<!doctype html><html lang=en><head><meta charset=UTF-8><title>Report ' + date + '</title><style>' + css + '</style></head><body>' + body + '</body></html>';
+  var blob = new Blob([full], { type: 'text/html' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'report-' + date + '.html';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+}
+
+if (!date) {
+  out.textContent = 'Tanggal belum diisi. Buka dengan ?date=YYYY-MM-DD';
+} else {
+  fetch(API + '?action=report&date=' + encodeURIComponent(date))
+    .then(function (r) { return r.json(); })
+    .then(function (d) { if (!d.ok) throw new Error(d.error || 'Report error'); render(d); })
+    .catch(function (e) { out.textContent = 'Gagal memuat: ' + e.message; });
+}
+</script>
+</body>
+</html>
