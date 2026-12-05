@@ -714,10 +714,8 @@
         const t1 = $("t1").value,
           t2 = $("t2").value;
         const share = t1 && t2 ? net / 2 : net;
-        const c1 = THERAPISTS.find((t) => t.name === t1);
-        const c2 = THERAPISTS.find((t) => t.name === t2);
-        const s1 = t1 && c1 ? (share * c1.commission) / 100 : 0;
-        const s2 = t2 && c2 ? (share * c2.commission) / 100 : 0;
+        const s1 = t1 ? share : 0;
+        const s2 = t2 ? share : 0;
         $("s1").value = fmt(s1);
         $("s2").value = fmt(s2);
       }
