@@ -1031,7 +1031,7 @@
         return en + '\n' + ar;
       }
       function titleOf2(en) {
-        return en;
+        return en + '  |  \u0633\u062C\u0644 \u0627\u0644\u0645\u0639\u0627\u0645\u0644\u0627\u062A \u0627\u0644\u064A\u0648\u0645\u064A\u0629';
       }
       function titleOf(en, ar) {
         return en + '  |  ' + ar;
@@ -1135,27 +1135,27 @@
         const hdr = document.createElement('div');
         hdr.style.cssText = 'display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #0f766e;padding-bottom:6px;margin-bottom:12px';
         hdr.innerHTML =
-          '<div><div style="font-size:20px;font-weight:700;color:#0f766e">Daily Sales Report</div>' +
-          '<div style="font-size:13px;color:#6b7280">Kasir</div></div>' +
-          '<div style="font-size:13px;font-weight:700;color:#0f766e">Date: ' + ($('rdate').value || nowDate()) + '</div>';
+          '<div><div style="font-size:20px;font-weight:700;color:#0f766e">Daily Sales Report</div><div style="font-size:12px;color:#6b7280;direction:rtl;font-weight:400">\u062A\u0642\u0631\u064A\u0631 \u0627\u0644\u0645\u0628\u064A\u0639\u0627\u062A \u0627\u0644\u064A\u0648\u0645\u064A</div>' +
+          '<div style="font-size:13px;color:#6b7280">Kasir</div><div style="font-size:11px;color:#6b7280;direction:rtl">\u0627\u0644\u0643\u0627\u0634\u064A\u0631</div></div>' +
+          '<div style="font-size:13px;font-weight:700;color:#0f766e">Date: ' + ($('rdate').value || nowDate()) + '</div><div style="font-size:11px;font-weight:400;direction:rtl">\u0627\u0644\u062A\u0627\u0631\u064A\u062E</div>';
         box.appendChild(hdr);
 
         // Kartu ringkasan
         const TXS = d.transactions || [];
         const sRev = TXS.reduce((s, x) => s + x.net, 0);
         const sDisc = TXS.reduce((s, x) => s + x.discount, 0);
-        const statBox = (label, val) =>
+        const statBox = (label, ar, val) =>
           '<div style="flex:1;min-width:120px;background:#fff;border-radius:12px;padding:10px;box-shadow:0 1px 3px rgba(0,0,0,.08);text-align:center">' +
-          '<div style="font-size:12px;color:#6b7280">' + label + '</div>' +
+          '<div style="font-size:12px;color:#6b7280">' + label + '</div><div style="font-size:11px;color:#6b7280;direction:rtl">' + ar + '</div>' +
           '<div style="font-size:16px;font-weight:700;color:#0f766e">' + val + '</div></div>';
         const sb2 = document.createElement('div');
         sb2.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px';
         sb2.innerHTML =
-          statBox('Total Revenue', fmt(sRev) + ' AED') +
-          statBox('Transactions', String(TXS.length)) +
-          statBox('Total Discount', fmt(sDisc) + ' AED') +
-          statBox('Card / Machine', fmt(d.payments.card.amount) + ' AED') +
-          statBox('Cash', fmt(d.payments.cash.amount) + ' AED');
+          statBox('Total Revenue', '\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0645\u0628\u064A\u0639\u0627\u062A', fmt(sRev) + ' AED') +
+          statBox('Transactions', '\u0639\u062F\u062F \u0627\u0644\u0645\u0639\u0627\u0645\u0644\u0627\u062A', String(TXS.length)) +
+          statBox('Total Discount', '\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u062E\u0635\u0645', fmt(sDisc) + ' AED') +
+          statBox('Card / Machine', '\u0628\u0637\u0627\u0642\u0629 / \u062C\u0647\u0627\u0632', fmt(d.payments.card.amount) + ' AED') +
+          statBox('Cash', '\u0646\u0642\u062F\u0627\u064B', fmt(d.payments.cash.amount) + ' AED');
         box.appendChild(sb2);
 
         // 0. Daily transaction log
@@ -1169,9 +1169,9 @@
           card(
             titleOf2('DAILY TRANSACTION LOG', 'Ø³Ø¬Ù„ Ø§Ù„Ù…Ø¹Ø§Ù…Ù„Ø§Øª Ø§Ù„ÙŠÙˆÙ…ÙŠØ©'),
             mkTable(
-              ['#', 'Time', 'Selected Service', 'Therapist(s)', 'Payment Method', 'Discount (AED)', 'Net Price (AED)'],
+              ['#', bl('Time', '\u0627\u0644\u0648\u0642\u062A'), bl('Selected Service', '\u0627\u0644\u062E\u062F\u0645\u0629 \u0627\u0644\u0645\u062E\u062A\u0627\u0631\u0629'), bl('Therapist(s)', '\u0627\u0644\u0645\u0639\u0627\u0644\u062C'), bl('Payment Method', '\u0637\u0631\u064A\u0642\u0629 \u0627\u0644\u062F\u0641\u0639'), bl('Discount (AED)', '\u0627\u0644\u062E\u0635\u0645 (\u062F\u0631\u0647\u0645)'), bl('Net Price (AED)', '\u0627\u0644\u0633\u0639\u0631 \u0627\u0644\u0635\u0627\u0641\u064A (\u062F\u0631\u0647\u0645)')],
               txRows,
-              ['', 'TOTAL DAILY SALES', '', '', '', fmt(TX.reduce((s, x) => s + x.discount, 0)), fmt(TX.reduce((s, x) => s + x.net, 0))]
+              ['', bl('TOTAL DAILY SALES', '\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0645\u0628\u064A\u0639\u0627\u062A \u0627\u0644\u064A\u0648\u0645\u064A\u0629'), '', '', '', fmt(TX.reduce((s, x) => s + x.discount, 0)), fmt(TX.reduce((s, x) => s + x.net, 0))]
             )
           )
         );
